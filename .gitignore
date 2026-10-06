@@ -1,0 +1,57 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+auth.json
+
+# Private ADNI / participant-level medical data
+data/
+data/raw/
+data/processed/
+data/interim/
+features/
+*.nii
+*.nii.gz
+*.dcm
+training_manifest.csv
+dataset_splits.csv
+test_predictions.csv
+
+# Intermediate or participant-storing model artifacts
+models/**/*.pkl
+models/**/*svm*.joblib
+*.npz
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+
+# OS and temp
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.temp
+*.swp
