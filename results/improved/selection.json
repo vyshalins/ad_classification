@@ -1,0 +1,63 @@
+{
+  "mri_block": "mri",
+  "modalities": {
+    "mri": {
+      "algorithm": "random_forest",
+      "cv_accuracy": 0.543859649122807
+    },
+    "mri_icv": {
+      "algorithm": "boosting",
+      "cv_accuracy": 0.543859649122807
+    },
+    "genetic": {
+      "algorithm": "svm",
+      "cv_accuracy": 0.4652255639097745
+    },
+    "clinical_restricted": {
+      "algorithm": "svm",
+      "cv_accuracy": 0.48496240601503765
+    },
+    "clinical_cognitive": {
+      "algorithm": "algorithm_average",
+      "cv_accuracy": 0.6854636591478697
+    },
+    "clinical_inclusive": {
+      "algorithm": "algorithm_average",
+      "cv_accuracy": 0.7926065162907268
+    }
+  },
+  "tiers": {
+    "restricted": {
+      "method": "stack",
+      "cv_accuracy": 0.574874686716792,
+      "modality_algorithms": {
+        "mri": "random_forest",
+        "genetic": "svm",
+        "clinical": "svm"
+      },
+      "clinical_block": "clinical_restricted"
+    },
+    "cognitive": {
+      "method": "stack",
+      "cv_accuracy": 0.6983082706766917,
+      "modality_algorithms": {
+        "mri": "random_forest",
+        "genetic": "svm",
+        "clinical": "algorithm_average"
+      },
+      "clinical_block": "clinical_cognitive"
+    },
+    "inclusive": {
+      "method": "stack",
+      "cv_accuracy": 0.7926065162907268,
+      "modality_algorithms": {
+        "mri": "random_forest",
+        "genetic": "svm",
+        "clinical": "algorithm_average"
+      },
+      "clinical_block": "clinical_inclusive"
+    }
+  },
+  "resnet_gain": -0.005012531328320802,
+  "criterion": "mean accuracy, 3x5-fold CV on train+validation"
+}

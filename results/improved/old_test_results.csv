@@ -1,0 +1,6 @@
+model,accuracy,balanced_accuracy,macro_f1
+Majority baseline,0.4521,0.3333,0.2076
+Genetic,0.4255,0.4631,0.3831
+Clinical,0.3989,0.4108,0.3967
+MRI,0.4255,0.407,0.4091
+Fusion,0.4521,0.4395,0.44

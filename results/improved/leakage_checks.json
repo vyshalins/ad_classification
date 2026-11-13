@@ -1,0 +1,7 @@
+{
+  "majority_accuracy": 0.4548872180451128,
+  "shuffled_labels_accuracy": 0.45507518796992474,
+  "shuffled_labels_balanced_accuracy": 0.334194214876033,
+  "missingness_only_accuracy": 0.525062656641604,
+  "missingness_only_balanced_accuracy": 0.4491752654133037
+}
