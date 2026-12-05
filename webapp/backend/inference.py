@@ -133,6 +133,7 @@ class Classifier:
         self.reference = pd.Series(demo["reference"])
         self.observed_low = demo["observed_low"]
         self.observed_high = demo["observed_high"]
+        self.typical = demo["typical"]
         if set(self.blocks["clinical_inclusive"]) != set(BY_NAME):
             raise RuntimeError("Form fields and model inputs differ")
 
@@ -193,9 +194,8 @@ class Classifier:
             row = self.features.iloc[number - 1]
             rows.append({
                 "id": number,
-                "name": example["name"],
-                "age": self.to_display("age", row["age"]),
-                "sex": "Female" if row["sex"] == 1 else "Male",
+                "name": f"{example['name']}, "
+                        f"{self.to_display('age', row['age']):g}",
                 "has_mri": self.has_mri(row),
             })
         return rows
@@ -266,16 +266,21 @@ class Classifier:
             row[name] = value
         return row
 
-    def predict(self, tier, inputs, genotype, case_id=None):
+    def predict(self, tier, inputs, genotype, case_id=None, image=None):
+        """image: an uploads.Upload, which takes the place of the MRI measurements."""
         self.validate(inputs, genotype)
         row = self.build_row(inputs, genotype, case_id)
         used = [BY_NAME[name] for name in self.blocks[f"clinical_{tier}"]]
-        has_mri = self.has_mri(row)
+        has_mri = self.has_mri(row) or image is not None
 
-        groups = self.explanation_groups(row, used, genotype, has_mri)
+        groups = self.explanation_groups(row, used, genotype, image)
         table = pd.DataFrame([row] + [changed for *_, changed in groups])
         model = self.models[tier]
-        probabilities = model.predict_proba(table)
+        answers = {name: part.predict_proba(table) for name, part in model.named_estimators_.items()}
+        if image is not None:
+            # Every row but the last, which shows the result with a typical MRI instead.
+            answers["mri"][:-1] = image.probabilities
+        probabilities = model.final_estimator_.predict_proba(np.hstack(list(answers.values())))
         predicted = int(probabilities[0].argmax())
 
         influences = [
@@ -288,7 +293,7 @@ class Classifier:
         parts = []
         for name in ("mri", "genetic", "clinical"):
             available = has_mri or name != "mri"
-            alone = model.named_estimators_[name].predict_proba(table.iloc[:1])[0]
+            alone = answers[name][0]
             parts.append({
                 "name": name,
                 "available": available,
@@ -304,15 +309,15 @@ class Classifier:
             "influences": influences,
             "missing": [f.label for f in used if pd.isna(row[f.name])],
             "mri_missing": not has_mri,
-            "warnings": self.range_warnings(row, used),
+            "warnings": [*(image.warnings if image else ()), *self.range_warnings(row, used)],
         }
 
     @staticmethod
     def named(values):
         return {name: float(v) for name, v in zip(CLASS_NAMES, values)}
 
-    def explanation_groups(self, row, used, genotype, has_mri):
-        """(label, value, typical value, row with that group set to typical)."""
+    def explanation_groups(self, row, used, genotype, image=None):
+        """(label, value, typical value, row with that group set to typical). MRI comes last."""
         members = {}
         for field in used:
             if pd.notna(row[field.name]):
@@ -335,11 +340,13 @@ class Classifier:
             changed[name] = value
         groups.append(("APOE genotype", genotype, REFERENCE_GENOTYPE, changed))
 
-        if has_mri:
+        if image is not None or self.has_mri(row):
             changed = row.copy()
             mri = self.blocks["mri"]
             changed[mri] = self.reference[mri]
-            groups.append(("MRI measurements", f"{len(mri)} FreeSurfer values", "values", changed))
+            groups.append(
+                ("MRI image", image.name, "measurements", changed) if image is not None else
+                ("MRI measurements", f"{len(mri)} FreeSurfer values", "values", changed))
         return groups
 
     def describe(self, field, value):
