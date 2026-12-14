@@ -29,6 +29,8 @@ export interface Tier {
 
 export interface Schema {
   genotypes: string[];
+  views: string[];
+  slices_per_view: number;
   tiers: Tier[];
   fields: Field[];
 }
@@ -36,8 +38,6 @@ export interface Schema {
 export interface CaseSummary {
   id: number;
   name: string;
-  age: number;
-  sex: string;
   has_mri: boolean;
 }
 
@@ -46,6 +46,22 @@ export interface CaseDetail {
   has_mri: boolean;
   genotype: string;
   inputs: Record<string, number | null>;
+}
+
+/** Median values of one diagnosis group. */
+export interface Typical {
+  group: ClassName;
+  genotype: string;
+  inputs: Record<string, number | null>;
+}
+
+/** An uploaded MRI, after the server has read it. */
+export interface MriImage {
+  id: string;
+  name?: string;
+  kind: "picture" | "scan";
+  warnings: string[];
+  previews: { view: string; src: string }[];
 }
 
 export interface Modality {
@@ -85,6 +101,8 @@ export interface Metrics {
   confusion: Record<string, number[][]>;
   ablation: Record<TierId, Record<string, number>>;
   leakage: Record<string, number>;
+  /** Test accuracy when an uploaded image replaces the MRI measurements. */
+  images: { source: string; model: string; accuracy: number }[];
 }
 
 export class ApiError extends Error {
@@ -111,13 +129,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   schema: () => request<Schema>("/schema"),
   cases: () => request<CaseSummary[]>("/cases"),
+  typical: () => request<Typical[]>("/typical"),
   case: (id: number) => request<CaseDetail>(`/cases/${id}`),
   diagnosis: (id: number) =>
     request<{ diagnosis: ClassName }>(`/cases/${id}/diagnosis`).then((r) => r.diagnosis),
+  addImage: (file: File, signal: AbortSignal) =>
+    request<MriImage>("/images", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file,
+      signal,
+    }),
   metrics: () => request<Metrics>("/metrics"),
   predict: (body: {
     tier: TierId;
     case_id: number | null;
+    image_ids: string[];
     genotype: string;
     inputs: Record<string, number | null>;
   }) =>
