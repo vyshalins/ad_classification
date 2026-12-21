@@ -26,6 +26,14 @@ const NAMES: Record<string, string> = {
   Genetic: "Genetics alone",
 };
 
+const IMAGE_SOURCES = [
+  ["scan", "Whole scan uploaded"],
+  ["picture_coronal", "One front-view (coronal) picture"],
+  ["picture_sagittal", "One side-view (sagittal) picture"],
+  ["picture_axial", "One top-view (axial) picture"],
+  ["none", "No MRI"],
+];
+
 export function Performance() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [error, setError] = useState("");
@@ -203,6 +211,46 @@ export function Performance() {
         </div>
         <p className="hint">
           Cross-validated accuracy on the 1,064 development participants, not test scores.
+        </p>
+      </section>
+
+      <section>
+        <h2>Uploaded MRI images</h2>
+        <p>
+          The results above use measurements made by FreeSurfer. When you upload an image, a
+          neural network estimates those measurements instead, which is less exact. An image
+          helps when there are no test scores, but adds nothing measurable once there are.
+        </p>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Accuracy with uploaded images">
+          <table className="data">
+            <thead>
+              <tr>
+                <th scope="col">Test accuracy</th>
+                <th scope="col">MRI alone</th>
+                {[...TIER_IDS].reverse().map((tier) => <th key={tier} scope="col">{TIER_NAMES[tier]}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">FreeSurfer measurements</th>
+                {["MRI", "Combined (restricted)", "Combined (cognitive)", MAIN].map((model) => (
+                  <td key={model}>{percent(find(model).accuracy, 1)}</td>
+                ))}
+              </tr>
+              {IMAGE_SOURCES.map(([source, label]) => (
+                <tr key={source}>
+                  <th scope="row">{label}</th>
+                  {["alone", "restricted", "cognitive", "inclusive"].map((model) => {
+                    const row = metrics.images.find((r) => r.source === source && r.model === model);
+                    return <td key={model}>{row ? percent(row.accuracy, 1) : "–"}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="hint">
+          With {total} people, differences of a few points between rows can be chance.
         </p>
       </section>
 

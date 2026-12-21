@@ -52,8 +52,9 @@ export function About() {
           patients in general, and results elsewhere could be worse.
         </li>
         <li>
-          <strong>A raw scan cannot be uploaded.</strong> FreeSurfer would have to measure it
-          first, which is a separate and lengthy step.
+          <strong>An uploaded MRI is read less exactly.</strong> A neural network estimates the
+          322 measurements from the image, instead of FreeSurfer making them. It learned from
+          T1-weighted ADNI scans, so other kinds of MRI may give wrong results.
         </li>
         <li>
           <strong>The probabilities are model scores.</strong> They have not been checked as
@@ -63,7 +64,8 @@ export function About() {
 
       <h2>Privacy</h2>
       <p>
-        The app runs only on this computer. Nothing you type is saved or sent
+        The app runs only on this computer. An uploaded image is held in memory until newer ones
+        replace it or the app stops, and is never saved. Nothing you type is saved or sent
         elsewhere. The models were trained on ADNI data, which is shared under an agreement, so
         check its terms before passing this copy on.
       </p>
